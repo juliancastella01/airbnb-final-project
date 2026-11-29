@@ -5,10 +5,11 @@ from .host import Host
 
 
 class City:
-    def __init__(self, size, area_rates):
+    def __init__(self, size, area_rates, bid_rule='v0'):
         self.size = size
         self.area_rates = area_rates
         self.step = 0
+        self.bid_rule = bid_rule  # 'v0' = original bidding rule, 'v1' = modified
 
     def initialize(self):
         # One place per grid cell; place i starts owned by host i

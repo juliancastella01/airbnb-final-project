@@ -27,11 +27,18 @@ class Host:
             last_step = max(place.price)          # most recent sale
             ask_price = place.price[last_step]
             if self.profits >= ask_price:
+                if self.city.bid_rule == 'v0':
+                    # Original rule (v0): bid ALL available profits
+                    bid_price = self.profits
+                else:
+                    # Modified rule (v1): pay the asking price + 10%, never more than we have
+                    bid_price = min(self.profits, ask_price * 1.10)
+
                 bids.append({
                     'place_id': pid,
                     'seller_id': place.host_id,
                     'buyer_id': self.host_id,
                     'spread': self.profits - ask_price,
-                    'bid_price': self.profits,
+                    'bid_price': bid_price,
                 })
         return bids

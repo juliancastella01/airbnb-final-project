@@ -25,9 +25,9 @@ def latest_price(place):
     return place.price[max(place.price)]
 
 
-def run_simulation():
+def run_simulation(bid_rule):
     random.seed(SEED)  # same seed -> same results every run
-    city = City(SIZE, AREA_RATES)
+    city = City(SIZE, AREA_RATES, bid_rule)
     city.initialize()
 
     # Average latest price per area, recorded every step (for graph 2)
@@ -71,17 +71,18 @@ def plot_graph1(wealth, path):
     plt.close(fig)
 
 
-def plot_graph2(history, path):
+def plot_graph2(history, path, title, y_max):
     fig, ax = plt.subplots(figsize=(10, 5))
     for area in range(4):
         data = history[history['area'] == area]
         ax.plot(data['step'] / 12, data['avg_price'],
                 color=AREA_COLOURS[area], label=AREA_NAMES[area])
 
-    ax.set_title('Average place price by area: prices keep rising while nightly rates never change')
+    ax.set_title(title)
     ax.set_xlabel('Years')
     ax.set_ylabel('Average latest sale price')
     ax.yaxis.set_major_formatter(FuncFormatter(millions))
+    ax.set_ylim(0, y_max)  # same scale for v0 and v1, so they compare fairly
     ax.legend()
     fig.tight_layout()
     fig.savefig(path, dpi=150)
@@ -90,16 +91,24 @@ def plot_graph2(history, path):
 
 def main():
     os.makedirs('reports', exist_ok=True)
-    city, history = run_simulation()
+
+    # Original rules (v0): graph1 and graph2_v0
+    city, history = run_simulation('v0')
     wealth = host_wealth(city)
-
     plot_graph1(wealth, 'reports/graph1.png')
-    plot_graph2(history, 'reports/graph2_v0.png')
-
-    print(f'Simulated {city.step} steps.')
-    print(f'Richest host: {int(wealth.iloc[-1]["host_id"])} '
+    y_max = history['avg_price'].max() * 1.05
+    plot_graph2(history, 'reports/graph2_v0.png',
+                'Original rule (v0): buyers bid all their cash, so prices explode '
+                'while nightly rates never change', y_max)
+    print(f'v0: richest host {int(wealth.iloc[-1]["host_id"])} '
           f'(area {int(wealth.iloc[-1]["area"])}), wealth {wealth.iloc[-1]["wealth"]:,.0f}')
-    print('Saved reports/graph1.png and reports/graph2_v0.png')
+
+    # Modified rule (v1): buyers pay the asking price + 10%
+    city_v1, history_v1 = run_simulation('v1')
+    plot_graph2(history_v1, 'reports/graph2_v1.png',
+                'Modified rule (v1): buyers pay the asking price + 10%', y_max)
+
+    print('Saved reports/graph1.png, graph2_v0.png and graph2_v1.png')
 
 
 if __name__ == '__main__':
