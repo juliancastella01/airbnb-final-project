@@ -224,3 +224,4 @@ __marimo__/
 scratch.py
 .vscode/
 data/*.csv
+.DS_Store
